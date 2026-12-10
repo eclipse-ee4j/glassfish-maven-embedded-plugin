@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<!--
+    Copyright (c) 2026 Contributors to Eclipse Foundation.
+    SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.glassfish.embedded.embedded-glassfish-maven-plugin.its</groupId>
+    <artifactId>fork-with-jdbc-driver</artifactId>
+    <version>@project.version@</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <glassfish.http.port>@glassfish.http.port@</glassfish.http.port>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.glassfish.embedded</groupId>
+                <artifactId>embedded-glassfish-maven-plugin</artifactId>
+                <version>@project.version@</version>
+
+                <dependencies>
+                    <dependency>
+                        <groupId>com.h2database</groupId>
+                        <artifactId>h2</artifactId>
+                        <version>2.3.232</version>
+                    </dependency>
+                </dependencies>
+
+                <executions>
+                    <execution>
+                        <id>start-glassfish</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>start</goal>
+                        </goals>
+                        <configuration>
+                            <port>@glassfish.http.port@</port>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>test-jdbc-driver</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>admin</goal>
+                        </goals>
+                        <configuration>
+                            <commands>
+                                <command>create-jdbc-connection-pool --datasourceclassname org.h2.jdbcx.JdbcDataSource --restype javax.sql.DataSource --property URL=jdbc\:h2\:mem\:forktest forkH2Pool</command>
+                            </commands>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>stop-glassfish</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>stop</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.gmaven</groupId>
+                <artifactId>groovy-maven-plugin</artifactId>
+                <version>2.1.1</version>
+                <executions>
+                    <execution>
+                        <id>verify-glassfish-http</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>execute</goal>
+                        </goals>
+                        <configuration>
+                            <source>@glassfish.build.scripts.directory@/check-http.groovy</source>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

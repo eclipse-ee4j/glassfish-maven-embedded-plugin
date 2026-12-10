@@ -721,15 +721,41 @@ public abstract class AbstractServerMojo extends AbstractMojo {
 
         File gfJar = getGlassFishJar();
         File pluginJar = getPluginJar();
-        String classpath = pluginJar.getAbsolutePath() + File.pathSeparator + gfJar.getAbsolutePath();
+
+        List<String> classpathEntries = new ArrayList<>();
+        classpathEntries.add(pluginJar.getAbsolutePath());
+        classpathEntries.add(gfJar.getAbsolutePath());
+
+        if (artifacts != null) {
+            for (Artifact artifact : artifacts) {
+                File artifactFile = artifact.getFile();
+
+                if (artifactFile != null
+                        && artifactFile.isFile()
+                        && !artifactFile.equals(pluginJar)
+                        && !artifactFile.equals(gfJar)) {
+                    classpathEntries.add(artifactFile.getAbsolutePath());
+                }
+            }
+        }
+
+        String classpath = String.join(File.pathSeparator, classpathEntries);
 
         String javaExecutable = ProcessHandle.current().info().command()
                 .orElseGet(() -> System.getProperty("java.home") + File.separator + "bin"
                         + File.separator + "java");
 
-        printClassPaths("Launching GlassFish in a separate JVM, with the following ClassPath = ",
-                pluginJar.toURI().toURL(),
-                gfJar.toURI().toURL());
+        printClassPaths(
+                "Launching GlassFish in a separate JVM, with the following ClassPath = ",
+                classpathEntries.stream()
+                        .map(path -> {
+                            try {
+                                return new File(path).toURI().toURL();
+                            } catch (Exception e) {
+                                throw new IllegalStateException(e);
+                            }
+                        })
+                        .toArray(URL[]::new));
 
         List<String> command = new ArrayList<>();
         command.add(javaExecutable);
