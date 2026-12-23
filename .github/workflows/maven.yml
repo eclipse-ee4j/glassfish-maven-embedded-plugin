@@ -22,7 +22,7 @@ jobs:
 
     strategy:
       matrix:
-        java_version: [ 21 ]
+        java_version: [ 25 ]
 
     steps:
     - name: Checkout for build
@@ -34,7 +34,7 @@ jobs:
         java-version: ${{ matrix.java_version }}
     - name: Maven Build & Test
       run: |
-        mvn --show-version \
+        ./mvnw --show-version \
             --no-transfer-progress \
             --activate-profiles staging \
             install
